@@ -8,9 +8,13 @@ use Illuminate\Validation\Rule;
 
 class LabController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $labs = Lab::orderBy('nama_lab')->get();
+        $labs = Lab::query()
+            ->when($request->filled('q'), fn ($q) => $q->where('nama_lab', 'like', '%' . $request->q . '%'))
+            ->orderBy('nama_lab')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('lab.index', compact('labs'));
     }

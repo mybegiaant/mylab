@@ -8,19 +8,31 @@ use App\Models\Lab;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-
 class JadwalController extends Controller
 {
     private const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-    public function index()
+    public function index(Request $request)
     {
         $jadwals = Jadwal::with(['kelas', 'lab'])
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $kw = $request->q;
+                $query->where(function ($w) use ($kw) {
+                    $w->where('mata_kuliah', 'like', "%{$kw}%")
+                      ->orWhereHas('kelas', fn ($k) => $k->where('nama', 'like', "%{$kw}%"))
+                      ->orWhereHas('lab', fn ($l) => $l->where('nama_lab', 'like', "%{$kw}%"));
+                });
+            })
+            ->when($request->filled('hari'), fn ($q) => $q->where('hari', $request->hari))
             ->orderByRaw("FIELD(hari, 'Senin','Selasa','Rabu','Kamis','Jumat','Sabtu')")
             ->orderBy('jam_mulai')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('jadwal.index', compact('jadwals'));
+        return view('jadwal.index', [
+            'jadwals'  => $jadwals,
+            'hariList' => self::HARI,
+        ]);
     }
 
     public function create()

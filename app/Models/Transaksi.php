@@ -18,6 +18,13 @@ class Transaksi extends Model
         'alasan_pindah',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'tanggal_pinjam' => 'datetime',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
