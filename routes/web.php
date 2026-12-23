@@ -35,6 +35,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
     });
 
+    Route::put('/transaksi/{transaksi}', [TransaksiController::class, 'update'])->name('transaksi.update');
+    Route::delete('/transaksi/{transaksi}', [TransaksiController::class, 'destroy'])->name('transaksi.destroy');
+
     Route::middleware('role:admin')->group(function () {
 
         Route::get('/lab/create', [LabController::class, 'create'])->name('lab.create');
@@ -64,4 +67,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/laporan/excel', [LaporanController::class, 'excel'])->name('laporan.excel');
     });
 });
+
 

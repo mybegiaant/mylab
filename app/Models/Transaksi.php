@@ -6,14 +6,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class Transaksi extends Model
 {
-    public const STATUS = ['Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Selesai'];
+    public const STATUS = ['Menunggu Persetujuan', 'Disetujui', 'Ditolak'];
 
     public const ALUR = [
         'Menunggu Persetujuan' => ['Disetujui', 'Ditolak'],
-        'Disetujui'            => ['Selesai'],
     ];
 
     protected $table = 'transaksi';
@@ -70,6 +70,23 @@ class Transaksi extends Model
     public function scopeDisetujui(Builder $query): Builder
     {
         return $query->where('status', 'Disetujui');
+    }
+
+    public static function adaBentrok(int $labId, $mulai, int $durasiMenit, ?int $abaikanId = null): bool
+    {
+        $mulai = Carbon::parse($mulai);
+        $selesai = $mulai->copy()->addMinutes($durasiMenit);
+
+        return static::query()
+            ->where('lab_id', $labId)
+            ->where('status', 'Disetujui')
+            ->when($abaikanId, fn ($q) => $q->where('id', '!=', $abaikanId))
+            ->get(['id', 'tanggal_pinjam', 'durasi_menit'])
+            ->contains(function ($t) use ($mulai, $selesai) {
+                $tMulai = Carbon::parse($t->tanggal_pinjam);
+                $tSelesai = $tMulai->copy()->addMinutes((int) $t->durasi_menit);
+                return $mulai->lt($tSelesai) && $selesai->gt($tMulai);
+            });
     }
 
     public function scopeFilter(Builder $query, array $f): Builder

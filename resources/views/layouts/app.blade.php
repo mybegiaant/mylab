@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
@@ -33,10 +33,7 @@
                             <a class="nav-link {{ request()->routeIs('pengguna.*') ? 'active' : '' }}"
                                href="{{ route('pengguna.index') }}">Pengguna</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"
-                               href="{{ route('laporan.index') }}">Laporan</a>
-                        </li>
+
                     @endif
                 </ul>
                 <div class="d-flex align-items-center gap-2 text-white">
@@ -65,3 +62,4 @@
     @stack('scripts')
 </body>
 </html>
+
