@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/lab', [LabController::class, 'index'])->name('lab.index');
     Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
     Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
+    Route::get('/transaksi/{transaksi}', [TransaksiController::class, 'show'])
+        ->name('transaksi.show')->whereNumber('transaksi');
 
     Route::middleware('role:user')->group(function () {
         Route::get('/transaksi/create', [TransaksiController::class, 'create'])->name('transaksi.create');
@@ -58,5 +60,8 @@ Route::middleware('auth')->group(function () {
             ->name('transaksi.status');
 
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/pdf', [LaporanController::class, 'pdf'])->name('laporan.pdf');
+        Route::get('/laporan/excel', [LaporanController::class, 'excel'])->name('laporan.excel');
     });
 });
+

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -9,7 +10,15 @@ class Kelas extends Model
 {
     protected $table = 'kelas';
 
-    protected $fillable = ['nama', 'prodi'];
+    protected $fillable = [
+        'nama',
+        'prodi',
+    ];
+
+    protected function label(): Attribute
+    {
+        return Attribute::get(fn () => "{$this->nama} ({$this->prodi})");
+    }
 
     public function users(): HasMany
     {

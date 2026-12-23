@@ -1,16 +1,16 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('content')
 <h3 class="mb-3">Halo, {{ auth()->user()->name }}</h3>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="card text-bg-warning"><div class="card-body">
+    <div class="col-md-4"><div class="card text-bg-secondary"><div class="card-body">
         <div class="fs-2">{{ $menunggu }}</div>Menunggu persetujuan
     </div></div></div>
-    <div class="col-md-4"><div class="card text-bg-success"><div class="card-body">
+    <div class="col-md-4"><div class="card text-bg-primary"><div class="card-body">
         <div class="fs-2">{{ $disetujui }}</div>Disetujui
     </div></div></div>
-    <div class="col-md-4"><div class="card text-bg-danger"><div class="card-body">
+    <div class="col-md-4"><div class="card text-bg-dark"><div class="card-body">
         <div class="fs-2">{{ $ditolak }}</div>Ditolak
     </div></div></div>
 </div>
@@ -21,21 +21,24 @@
 </div>
 <table class="table table-bordered bg-white mb-4">
     <thead>
-        <tr><th>Lab</th><th>Tanggal</th><th>Keperluan</th><th>Status</th></tr>
+        <tr><th>Lab</th><th>Waktu</th><th>Durasi</th><th>Keperluan</th><th>Status</th></tr>
     </thead>
     <tbody>
         @forelse ($terbaru as $t)
             <tr>
                 <td>{{ $t->lab->nama_lab }}</td>
                 <td>{{ $t->tanggal_pinjam->format('d/m/Y H:i') }}</td>
+                <td>{{ $t->durasi_label }}</td>
                 <td>{{ $t->keperluan }}</td>
                 <td>@include('transaksi._status', ['status' => $t->status])</td>
             </tr>
         @empty
-            <tr><td colspan="4" class="text-center">Belum ada peminjaman.</td></tr>
+            <tr><td colspan="5" class="text-center">Belum ada peminjaman.</td></tr>
         @endforelse
     </tbody>
 </table>
+
+@include('dashboard._peminjaman_disetujui')
 
 <h5>Jadwal kelas saya</h5>
 @if (! auth()->user()->kelas_id)
@@ -60,3 +63,4 @@
     </table>
 @endif
 @endsection
+

@@ -17,11 +17,36 @@
     </div>
 
     <div class="mb-3">
-        <label for="tanggal_pinjam" class="form-label">Tanggal dan Jam Pinjam</label>
+        <label for="tanggal_pinjam" class="form-label">Tanggal dan Jam Mulai</label>
         <input type="datetime-local" name="tanggal_pinjam" id="tanggal_pinjam"
                class="form-control @error('tanggal_pinjam') is-invalid @enderror"
                value="{{ old('tanggal_pinjam') }}">
         @error('tanggal_pinjam') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Durasi Pinjam</label>
+        <div class="row g-2">
+            <div class="col-6 col-md-3">
+                <div class="input-group">
+                    <input type="number" name="durasi_jam" min="0" max="12"
+                           class="form-control @error('durasi_jam') is-invalid @enderror"
+                           value="{{ old('durasi_jam', 1) }}">
+                    <span class="input-group-text">jam</span>
+                    @error('durasi_jam') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="input-group">
+                    <input type="number" name="durasi_menit" min="0" max="59"
+                           class="form-control @error('durasi_menit') is-invalid @enderror"
+                           value="{{ old('durasi_menit', 0) }}">
+                    <span class="input-group-text">menit</span>
+                    @error('durasi_menit') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+            </div>
+        </div>
+        <div class="form-text">Contoh: 1 jam 30 menit. Minimal 15 menit.</div>
     </div>
 
     <div class="mb-3">

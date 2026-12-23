@@ -43,7 +43,7 @@
                 <td>
                     <span class="badge text-bg-{{ $p->role === 'admin' ? 'primary' : 'secondary' }}">{{ $p->role }}</span>
                 </td>
-                <td>{{ $p->kelas ? $p->kelas->nama . ' (' . $p->kelas->prodi . ')' : '-' }}</td>
+                <td>{{ $p->kelas?->label ?? '-' }}</td>
                 <td class="d-flex gap-1">
                     <a href="{{ route('pengguna.edit', $p) }}" class="btn btn-warning btn-sm">Edit</a>
                     <form action="{{ route('pengguna.destroy', $p) }}" method="POST"

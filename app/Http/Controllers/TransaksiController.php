@@ -9,30 +9,32 @@ use Illuminate\Validation\Rule;
 
 class TransaksiController extends Controller
 {
-    private const STATUS = ['Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Selesai'];
-
     public function index(Request $request)
     {
         $user = $request->user();
 
         $transaksis = Transaksi::with(['user', 'lab'])
+            ->filter($request->only(['q', 'status']))
             ->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $kw = $request->q;
-                $query->where(function ($w) use ($kw) {
-                    $w->where('keperluan', 'like', "%{$kw}%")
-                      ->orWhereHas('lab', fn ($l) => $l->where('nama_lab', 'like', "%{$kw}%"))
-                      ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$kw}%"));
-                });
-            })
-            ->latest('tanggal_pinjam')
+            ->urut(null, 'desc')
             ->paginate(10)
             ->withQueryString();
 
         return view('transaksi.index', [
             'transaksis' => $transaksis,
-            'statusList' => self::STATUS,
+            'statusList' => Transaksi::STATUS,
+        ]);
+    }
+
+    public function show(Request $request, Transaksi $transaksi)
+    {
+        abort_if(
+            ! $request->user()->isAdmin() && $transaksi->user_id !== $request->user()->id,
+            403
+        );
+
+        return view('transaksi.show', [
+            't' => $transaksi->load(['user.kelas', 'lab', 'pemroses']),
         ]);
     }
 
@@ -46,13 +48,24 @@ class TransaksiController extends Controller
         $validated = $request->validate([
             'lab_id'         => 'required|exists:labs,id',
             'tanggal_pinjam' => 'required|date_format:Y-m-d\TH:i|after:now',
+            'durasi_jam'     => 'required|integer|min:0|max:12',
+            'durasi_menit'   => 'required|integer|min:0|max:59',
             'keperluan'      => 'required|string|max:500',
         ]);
 
-        $validated['user_id'] = $request->user()->id;
-        $validated['status']  = 'Menunggu Persetujuan';
+        $durasiMenit = ((int) $validated['durasi_jam'] * 60) + (int) $validated['durasi_menit'];
+        if ($durasiMenit < 15) {
+            return back()->withInput()->withErrors(['durasi_jam' => 'Durasi peminjaman minimal 15 menit.']);
+        }
 
-        Transaksi::create($validated);
+        Transaksi::create([
+            'user_id'        => $request->user()->id,
+            'lab_id'         => $validated['lab_id'],
+            'tanggal_pinjam' => $validated['tanggal_pinjam'],
+            'durasi_menit'   => $durasiMenit,
+            'keperluan'      => $validated['keperluan'],
+            'status'         => 'Menunggu Persetujuan',
+        ]);
 
         return redirect()->route('transaksi.index')
             ->with('success', 'Pengajuan peminjaman berhasil dikirim.');
@@ -60,20 +73,17 @@ class TransaksiController extends Controller
 
     public function updateStatus(Request $request, Transaksi $transaksi)
     {
-        $request->validate([
-            'status' => ['required', Rule::in(['Disetujui', 'Ditolak', 'Selesai'])],
-        ]);
+        $request->validate(['status' => ['required', Rule::in(Transaksi::STATUS)]]);
 
-        $diizinkan = [
-            'Menunggu Persetujuan' => ['Disetujui', 'Ditolak'],
-            'Disetujui'            => ['Selesai'],
-        ];
-
-        if (! in_array($request->status, $diizinkan[$transaksi->status] ?? [])) {
+        if (! in_array($request->status, Transaksi::ALUR[$transaksi->status] ?? [])) {
             return back()->with('error', 'Perubahan status tidak valid.');
         }
 
-        $transaksi->update(['status' => $request->status]);
+        $transaksi->update([
+            'status'        => $request->status,
+            'diproses_oleh' => $request->user()->id,
+            'diproses_pada' => now(),
+        ]);
 
         return back()->with('success', 'Status diubah menjadi ' . $request->status . '.');
     }

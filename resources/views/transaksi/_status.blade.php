@@ -1,9 +1,9 @@
 @php
     $warna = match ($status) {
-        'Disetujui' => 'success',
-        'Ditolak'   => 'danger',
+        'Disetujui' => 'primary',
+        'Ditolak'   => 'dark',
         'Selesai'   => 'secondary',
-        default     => 'warning',
+        default     => 'secondary',
     };
 @endphp
 <span class="badge text-bg-{{ $warna }}">{{ $status }}</span>

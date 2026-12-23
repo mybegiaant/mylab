@@ -10,11 +10,7 @@ class LabController extends Controller
 {
     public function index(Request $request)
     {
-        $labs = Lab::query()
-            ->when($request->filled('q'), fn ($q) => $q->where('nama_lab', 'like', '%' . $request->q . '%'))
-            ->orderBy('nama_lab')
-            ->paginate(10)
-            ->withQueryString();
+        $labs = Lab::cari($request->q)->orderBy('nama_lab')->paginate(10)->withQueryString();
 
         return view('lab.index', compact('labs'));
     }

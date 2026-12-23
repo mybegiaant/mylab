@@ -12,14 +12,8 @@ class PenggunaController extends Controller
     public function index(Request $request)
     {
         $penggunas = User::with('kelas')
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $kw = $request->q;
-                $query->where(function ($w) use ($kw) {
-                    $w->where('name', 'like', "%{$kw}%")
-                      ->orWhere('email', 'like', "%{$kw}%");
-                });
-            })
-            ->when($request->filled('role'), fn ($q) => $q->where('role', $request->role))
+            ->cari($request->q)
+            ->when($request->role, fn ($q, $role) => $q->where('role', $role))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();

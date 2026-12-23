@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,7 +25,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
-        'kelas_id'
+        'kelas_id',
     ];
 
     /**
@@ -63,5 +64,12 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function scopeCari(Builder $query, ?string $kw): Builder
+    {
+        return $query->when($kw, fn ($q) => $q->where(fn ($w) => $w
+            ->where('name', 'like', "%{$kw}%")
+            ->orWhere('email', 'like', "%{$kw}%")));
     }
 }

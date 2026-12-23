@@ -47,7 +47,7 @@
                 <td>{{ $jadwals->firstItem() + $loop->index }}</td>
                 <td>{{ $j->hari }}</td>
                 <td>{{ substr($j->jam_mulai, 0, 5) }} - {{ substr($j->jam_selesai, 0, 5) }}</td>
-                <td>{{ $j->kelas->nama }} ({{ $j->kelas->prodi }})</td>
+                <td>{{ $j->kelas->label }}</td>
                 <td>{{ $j->lab->nama_lab }}</td>
                 <td>{{ $j->mata_kuliah }}</td>
                 @if (auth()->user()->isAdmin())
