@@ -36,21 +36,6 @@
 
 @include('dashboard._peminjaman_disetujui')
 
-<div class="row g-3 mb-4">
-    <div class="col-md-7">
-        <div class="card h-100"><div class="card-body">
-            <h6>Peminjaman 6 bulan terakhir</h6>
-            <div style="height: 260px"><canvas id="chartTren"></canvas></div>
-        </div></div>
-    </div>
-    <div class="col-md-5">
-        <div class="card h-100"><div class="card-body">
-            <h6>Komposisi status</h6>
-            <div style="height: 260px"><canvas id="chartStatus"></canvas></div>
-        </div></div>
-    </div>
-</div>
-
 <div class="row g-3">
     <div class="col-md-6">
         <div class="card h-100"><div class="card-body">
@@ -87,29 +72,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script>
-new Chart(document.getElementById('chartTren'), {
-    type: 'bar',
-    data: {
-        labels: @json($tren->keys()),
-        datasets: [{ label: 'Jumlah peminjaman', data: @json($tren->values()), backgroundColor: '#0d6efd' }]
-    },
-    options: {
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-    }
-});
-new Chart(document.getElementById('chartStatus'), {
-    type: 'doughnut',
-    data: {
-        labels: @json($rekapStatus->keys()),
-        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#6c757d', '#0d6efd', '#212529'] }]
-    },
-    options: { maintainAspectRatio: false }
-});
-</script>
-@endpush
