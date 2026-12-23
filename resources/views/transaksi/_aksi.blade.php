@@ -1,8 +1,7 @@
-@php
+﻿@php
     $tombol = [
         'Disetujui' => ['Setujui', 'primary'],
         'Ditolak'   => ['Tolak', 'outline-dark'],
-        'Selesai'   => ['Tandai Selesai', 'secondary'],
     ];
     $pilihan = \App\Models\Transaksi::ALUR[$t->status] ?? [];
 @endphp

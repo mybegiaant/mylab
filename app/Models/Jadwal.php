@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Jadwal extends Model
 {
+    use HasFactory;
     public const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
     protected $table = 'jadwal';
@@ -36,7 +38,7 @@ class Jadwal extends Model
 
     public function scopeUrutHari(Builder $query): Builder
     {
-        return $query->orderByRaw("FIELD(hari, '" . implode("','", self::HARI) . "')")
-                     ->orderBy('jam_mulai');
+        return $query->orderByRaw("CASE hari WHEN 'Senin' THEN 1 WHEN 'Selasa' THEN 2 WHEN 'Rabu' THEN 3 WHEN 'Kamis' THEN 4 WHEN 'Jumat' THEN 5 WHEN 'Sabtu' THEN 6 END")
+            ->orderBy('jam_mulai');
     }
 }

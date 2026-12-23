@@ -75,7 +75,7 @@
             <div class="fs-3">{{ $total }}</div><small>Total</small>
         </div></div>
     </div>
-    @foreach (['Menunggu Persetujuan' => 'secondary', 'Disetujui' => 'primary', 'Ditolak' => 'dark', 'Selesai' => 'secondary'] as $s => $warna)
+    @foreach (['Menunggu Persetujuan' => 'secondary', 'Disetujui' => 'primary', 'Ditolak' => 'dark'] as $s => $warna)
         <div class="col-6 col-md-2">
             <div class="card text-bg-{{ $warna }}"><div class="card-body">
                 <div class="fs-3">{{ $rekapStatus[$s] }}</div><small>{{ $s }}</small>
@@ -152,7 +152,7 @@ new Chart(document.getElementById('chartStatus'), {
     type: 'doughnut',
     data: {
         labels: @json($rekapStatus->keys()),
-        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#6c757d', '#0d6efd', '#212529', '#adb5bd'] }]
+        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#6c757d', '#0d6efd', '#212529'] }]
     },
     options: { maintainAspectRatio: false }
 });
@@ -170,4 +170,6 @@ new Chart(document.getElementById('chartLab'), {
 });
 </script>
 @endpush
+
+
 

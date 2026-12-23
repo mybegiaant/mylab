@@ -56,11 +56,11 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $contoh = [
-            [1, -40, 9,  'Praktikum basis data',      'Selesai'],
-            [2, -33, 13, 'Latihan pemrograman dasar', 'Selesai'],
-            [3, -25, 10, 'Pengerjaan proyek akhir',   'Selesai'],
+            [1, -40, 9,  'Praktikum basis data',      'Disetujui'],
+            [2, -33, 13, 'Latihan pemrograman dasar', 'Disetujui'],
+            [3, -25, 10, 'Pengerjaan proyek akhir',   'Disetujui'],
             [1, -18, 8,  'Remedial praktikum',        'Ditolak'],
-            [4, -12, 14, 'Simulasi jaringan',         'Selesai'],
+            [4, -12, 14, 'Simulasi jaringan',         'Disetujui'],
             [5, -6,  9,  'Praktik desain multimedia', 'Disetujui'],
             [3, -2,  13, 'Konsultasi tugas web',      'Disetujui'],
             [2, 2,   10, 'Latihan ujian',             'Menunggu Persetujuan'],
@@ -89,3 +89,4 @@ class DatabaseSeeder extends Seeder
         }, $contoh));
     }
 }
+

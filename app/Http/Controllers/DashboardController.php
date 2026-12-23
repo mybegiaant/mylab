@@ -21,7 +21,14 @@ class DashboardController extends Controller
     {
         $status = Transaksi::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
-        $bulanan = Transaksi::selectRaw("DATE_FORMAT(tanggal_pinjam, '%Y-%m') as bulan, count(*) as total")
+        $driver = Transaksi::query()->getConnection()->getDriverName();
+        $expr = match ($driver) {
+            'sqlite' => "strftime('%Y-%m', tanggal_pinjam)",
+            'pgsql' => "to_char(tanggal_pinjam, 'YYYY-MM')",
+            default => "DATE_FORMAT(tanggal_pinjam, '%Y-%m')",
+        };
+
+        $bulanan = Transaksi::selectRaw("{$expr} as bulan, count(*) as total")
             ->where('tanggal_pinjam', '>=', now()->startOfMonth()->subMonths(5))
             ->groupBy('bulan')
             ->pluck('total', 'bulan');

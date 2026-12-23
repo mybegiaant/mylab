@@ -1,4 +1,4 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Dashboard')
 
@@ -107,7 +107,7 @@ new Chart(document.getElementById('chartStatus'), {
     type: 'doughnut',
     data: {
         labels: @json($rekapStatus->keys()),
-        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#6c757d', '#0d6efd', '#212529', '#adb5bd'] }]
+        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#6c757d', '#0d6efd', '#212529'] }]
     },
     options: { maintainAspectRatio: false }
 });

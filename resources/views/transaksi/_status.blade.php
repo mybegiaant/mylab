@@ -1,8 +1,7 @@
-@php
+﻿@php
     $warna = match ($status) {
         'Disetujui' => 'primary',
         'Ditolak'   => 'dark',
-        'Selesai'   => 'secondary',
         default     => 'secondary',
     };
 @endphp
