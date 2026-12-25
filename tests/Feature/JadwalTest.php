@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Jadwal;
-use App\Models\Kelas;
 use App\Models\Lab;
 use App\Models\User;
+use App\Support\JadwalWaktu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,66 +13,46 @@ class JadwalTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_menambah_jadwal_valid_tersimpan(): void
+    public function test_halaman_jadwal_menampilkan_infojadwal_eksternal(): void
+    {
+        $user = User::factory()->mahasiswa()->create();
+
+        $response = $this->actingAs($user)->get('/jadwal');
+
+        $response->assertOk();
+        $response->assertSee('https://infolab-ung.github.io/infojadwal');
+        $response->assertDontSee('Tambah Jadwal');
+    }
+
+    public function test_rute_crud_jadwal_tidak_tersedia(): void
     {
         $admin = User::factory()->kepalaLab()->create();
-        $kelas = Kelas::factory()->create();
-        $lab = Lab::factory()->create();
 
-        $response = $this->actingAs($admin)->post('/jadwal', [
-            'kelas_id' => $kelas->id,
-            'angkatan' => '2024',
+        $this->actingAs($admin)->get('/jadwal/create')->assertNotFound();
+        $this->actingAs($admin)->post('/jadwal', [])->assertStatus(405);
+    }
+
+    public function test_pemetaan_hari_tanggal_sesuai_infojadwal(): void
+    {
+        $this->assertSame('Senin', JadwalWaktu::hariDariTanggal('2026-12-28'));
+        $this->assertSame('Rabu', JadwalWaktu::hariDariTanggal('2026-12-30'));
+        $this->assertSame('Minggu', JadwalWaktu::hariDariTanggal('2026-12-27'));
+    }
+
+    public function test_cek_bentrok_jadwal_kuliah_berdasarkan_hari_dan_jam(): void
+    {
+        $lab = Lab::factory()->create();
+        Jadwal::factory()->create([
             'lab_id' => $lab->id,
             'hari' => 'Senin',
             'jam_mulai' => '08:00',
             'jam_selesai' => '10:00',
             'mata_kuliah' => 'Basis Data',
-            'dosen' => 'Dr. Andi',
-            'jenis' => 'Kuliah',
         ]);
 
-        $response->assertRedirect(route('jadwal.index'));
-        $this->assertDatabaseHas('jadwal', ['mata_kuliah' => 'Basis Data', 'dosen' => 'Dr. Andi', 'angkatan' => '2024']);
-    }
-
-    public function test_jadwal_bentrok_ditolak(): void
-    {
-        $admin = User::factory()->asistenLab()->create();
-        $kelas = Kelas::factory()->create();
-        $lab = Lab::factory()->create();
-        Jadwal::factory()->create(['lab_id' => $lab->id, 'kelas_id' => $kelas->id, 'hari' => 'Senin', 'jam_mulai' => '08:00', 'jam_selesai' => '10:00']);
-
-        $response = $this->actingAs($admin)->from('/jadwal/create')->post('/jadwal', [
-            'kelas_id' => $kelas->id,
-            'angkatan' => '2024',
-            'lab_id' => $lab->id,
-            'hari' => 'Senin',
-            'jam_mulai' => '09:00',
-            'jam_selesai' => '11:00',
-            'mata_kuliah' => 'Lainnya',
-            'jenis' => 'Kuliah',
-        ]);
-
-        $response->assertRedirect('/jadwal/create');
-        $response->assertSessionHasErrors('jam_mulai');
-        $this->assertDatabaseCount('jadwal', 1);
-    }
-
-    public function test_jam_selesai_harus_setelah_jam_mulai(): void
-    {
-        $admin = User::factory()->asistenLab()->create();
-        $kelas = Kelas::factory()->create();
-        $lab = Lab::factory()->create();
-
-        $this->actingAs($admin)->from('/jadwal/create')->post('/jadwal', [
-            'kelas_id' => $kelas->id,
-            'angkatan' => '2024',
-            'lab_id' => $lab->id,
-            'hari' => 'Selasa',
-            'jam_mulai' => '10:00',
-            'jam_selesai' => '09:00',
-            'mata_kuliah' => 'Invalid',
-            'jenis' => 'Kuliah',
-        ])->assertSessionHasErrors('jam_selesai');
+        $bentrok = Jadwal::bentrok($lab->id, 'Senin', '09:00', '10:00');
+        $this->assertCount(1, $bentrok);
+        $this->assertStringContainsString('Basis Data', $bentrok[0]['keterangan']);
+        $this->assertSame([], Jadwal::bentrok($lab->id, 'Selasa', '09:00', '10:00'));
     }
 }

@@ -88,7 +88,6 @@
     <div class="col-md-5">
         <div class="card h-100"><div class="card-body">
             <h6>Rekap status</h6>
-            <div style="height: 220px"><canvas id="chartStatus"></canvas></div>
             <table class="table table-sm mt-3 mb-0">
                 @foreach ($rekapStatus as $s => $n)
                     <tr><td>{{ $s }}</td><td class="text-end">{{ $n }}</td></tr>
@@ -99,7 +98,6 @@
     <div class="col-md-7">
         <div class="card h-100"><div class="card-body">
             <h6>Rekap per laboratorium</h6>
-            <div style="height: 220px"><canvas id="chartLab"></canvas></div>
             <table class="table table-sm mt-3 mb-0">
                 @foreach ($rekapLab as $nama => $n)
                     <tr><td>{{ $nama }}</td><td class="text-end">{{ $n }}</td></tr>
@@ -144,32 +142,6 @@
 
 {{ $transaksis->links() }}
 @endsection
-
-@push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script>
-new Chart(document.getElementById('chartStatus'), {
-    type: 'doughnut',
-    data: {
-        labels: @json($rekapStatus->keys()),
-        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#819EA8', '#1034A6', '#CC1D00', '#6c757d'] }]
-    },
-    options: { maintainAspectRatio: false }
-});
-new Chart(document.getElementById('chartLab'), {
-    type: 'bar',
-    data: {
-        labels: @json($rekapLab->keys()),
-        datasets: [{ label: 'Jumlah peminjaman', data: @json($rekapLab->values()), backgroundColor: '#1034A6' }]
-    },
-    options: {
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-    }
-});
-</script>
-@endpush
 
 
 

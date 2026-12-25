@@ -13,26 +13,24 @@
 
 @php
     $kartu = [
-        ['judul' => 'Total peminjaman', 'angka' => $totalTransaksi, 'warna' => 'blue', 'link' => route('transaksi.index')],
-        ['judul' => 'Menunggu', 'angka' => $rekapStatus['Menunggu'], 'warna' => 'stone', 'link' => route('transaksi.index', ['status' => 'Menunggu'])],
-        ['judul' => 'Disetujui', 'angka' => $rekapStatus['Disetujui'], 'warna' => 'blue', 'link' => route('transaksi.index', ['status' => 'Disetujui'])],
-        ['judul' => 'Ditolak', 'angka' => $rekapStatus['Ditolak'], 'warna' => 'scarlet', 'link' => route('transaksi.index', ['status' => 'Ditolak'])],
-        ['judul' => 'Laboratorium', 'angka' => $totalLab, 'warna' => 'stone', 'link' => route('lab.index')],
-        ['judul' => 'Mahasiswa & Dosen', 'angka' => $totalUser, 'warna' => 'stone', 'link' => route('pengguna.index')],
+        ['judul' => 'Total peminjaman', 'angka' => $totalTransaksi, 'warna' => 'blue'],
+        ['judul' => 'Menunggu', 'angka' => $rekapStatus['Menunggu'], 'warna' => 'stone'],
+        ['judul' => 'Disetujui', 'angka' => $rekapStatus['Disetujui'], 'warna' => 'blue'],
+        ['judul' => 'Ditolak', 'angka' => $rekapStatus['Ditolak'], 'warna' => 'scarlet'],
+        ['judul' => 'Laboratorium', 'angka' => $totalLab, 'warna' => 'stone'],
+        ['judul' => 'Mahasiswa & Dosen', 'angka' => $totalUser, 'warna' => 'stone'],
     ];
 @endphp
 
 <div class="row g-3 mb-4">
     @foreach ($kartu as $k)
         <div class="col-6 col-md-2">
-            <a href="{{ $k['link'] }}" class="text-decoration-none">
-                <div class="card text-bg-{{ $k['warna'] }} h-100">
-                    <div class="card-body">
-                        <div class="fs-2 fw-bold">{{ $k['angka'] }}</div>
-                        <small>{{ $k['judul'] }}</small>
-                    </div>
+            <div class="card text-bg-{{ $k['warna'] }} h-100">
+                <div class="card-body">
+                    <div class="fs-2 fw-bold">{{ $k['angka'] }}</div>
+                    <small>{{ $k['judul'] }}</small>
                 </div>
-            </a>
+            </div>
         </div>
     @endforeach
 </div>
@@ -44,12 +42,12 @@
         <div class="card h-100"><div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="mb-0">Perlu tindakan (peminjaman)</h6>
-                <a href="{{ route('transaksi.index', ['status' => 'Menunggu']) }}" class="small">Lihat semua</a>
+                <span class="small text-muted">Lihat semua</span>
             </div>
             <ul class="list-group list-group-flush">
                 @forelse ($perluTindakan as $t)
                     <li class="list-group-item px-0">
-                        <a href="{{ route('transaksi.show', $t) }}">{{ $t->user->name ?? $t->user->email }} — {{ $t->lab->nama_lab }}</a>
+                        {{ $t->user->name ?? $t->user->email }} — {{ $t->lab->nama_lab }}
                         <div class="small text-muted">{{ $t->tanggal_pinjam->format('d/m/Y') }}, {{ $t->jam_label }}</div>
                     </li>
                 @empty
@@ -62,12 +60,12 @@
         <div class="card h-100"><div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="mb-0">Perlu tindakan (pindah jadwal)</h6>
-                <a href="{{ route('pindah-jadwal.index') }}" class="small">Lihat semua</a>
+                <span class="small text-muted">Lihat semua</span>
             </div>
             <ul class="list-group list-group-flush">
                 @forelse ($pindahTindakan as $p)
                     <li class="list-group-item px-0">
-                        <a href="{{ route('pindah-jadwal.show', $p) }}">{{ $p->user->name ?? $p->user->email }} — {{ $p->labTujuan->nama_lab }}</a>
+                        {{ $p->user->name ?? $p->user->email }} — {{ $p->labTujuan->nama_lab }}
                         <div class="small text-muted">{{ $p->hari_tujuan }}, {{ $p->jam_tujuan_label }}</div>
                     </li>
                 @empty
@@ -84,7 +82,7 @@
         @forelse ($aktivitas as $a)
             <li class="list-group-item px-0">
                 {{ $a->pemroses?->name ?? '(akun dihapus)' }} mengubah peminjaman
-                <a href="{{ route('transaksi.show', $a) }}">{{ $a->user->name ?? $a->user->email }} — {{ $a->lab->nama_lab }}</a>
+                {{ $a->user->name ?? $a->user->email }} — {{ $a->lab->nama_lab }}
                 menjadi @include('transaksi._status', ['status' => $a->status])
                 <div class="small text-muted">{{ $a->diproses_pada->format('d/m/Y H:i') }}</div>
             </li>

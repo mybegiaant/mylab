@@ -75,7 +75,7 @@
                 <tr>
                     <td>{{ $transaksis->firstItem() + $loop->index }}</td>
                     @if (auth()->user()->isAdmin()) <td>{{ $t->user->name ?? $t->user->email }}</td> @endif
-                    <td><a href="{{ route('transaksi.show', $t) }}">{{ $t->lab->nama_lab }}</a></td>
+                    <td>{{ $t->lab->nama_lab }}</td>
                     <td>{{ $t->tanggal_pinjam->format('d/m/Y') }}</td>
                     <td>{{ $t->jam_label }} <small class="text-muted">({{ $t->durasi_label }})</small></td>
                     <td>{{ $t->keperluan }}</td>

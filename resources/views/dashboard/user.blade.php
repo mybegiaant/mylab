@@ -22,7 +22,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-2">
     <h5 class="mb-0">Riwayat Pengajuan Saya</h5>
-    <a href="{{ route('transaksi.index') }}" class="small">Lihat semua</a>
+    <span class="small text-muted">Lihat semua</span>
 </div>
 @if ($terbaru->isEmpty())
     <div class="kosong mb-4">
@@ -38,7 +38,7 @@
             <tbody>
                 @foreach ($terbaru as $t)
                     <tr>
-                        <td><a href="{{ route('transaksi.show', $t) }}">{{ $t->lab->nama_lab }}</a></td>
+                        <td>{{ $t->lab->nama_lab }}</td>
                         <td>{{ $t->tanggal_pinjam->format('d/m/Y') }}</td>
                         <td>{{ $t->jam_label }}</td>
                         <td>{{ $t->keperluan }}</td>
@@ -53,7 +53,7 @@
 @if (auth()->user()->isMahasiswa())
     <div class="d-flex justify-content-between align-items-center mb-2">
         <h5 class="mb-0">Pindah Jadwal Saya</h5>
-        <a href="{{ route('pindah-jadwal.index') }}" class="small">Lihat semua</a>
+        <span class="small text-muted">Lihat semua</span>
     </div>
     @if ($pindahSaya->isEmpty())
         <div class="kosong mb-4">
@@ -88,7 +88,7 @@
 @endphp
 <div class="d-flex justify-content-between align-items-center mb-2">
     <h5 class="mb-0">Jadwal Lab (Salinan Infojadwal)</h5>
-    <a href="{{ route('jadwal.index') }}" class="small">Lihat semua</a>
+    <span class="small text-muted">Lihat semua</span>
 </div>
 <form method="GET" action="{{ $filterJadwal }}" class="row g-2 mb-3">
     <div class="col-md-3">

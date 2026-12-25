@@ -56,12 +56,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/lab/{lab}', [LabController::class, 'update'])->name('lab.update');
         Route::delete('/lab/{lab}', [LabController::class, 'destroy'])->name('lab.destroy');
 
-        Route::get('/jadwal/create', [JadwalController::class, 'create'])->name('jadwal.create');
-        Route::post('/jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
-        Route::get('/jadwal/{jadwal}/edit', [JadwalController::class, 'edit'])->name('jadwal.edit');
-        Route::put('/jadwal/{jadwal}', [JadwalController::class, 'update'])->name('jadwal.update');
-        Route::delete('/jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('jadwal.destroy');
-
         Route::get('/pengguna', [PenggunaController::class, 'index'])->name('pengguna.index');
         Route::get('/pengguna/create', [PenggunaController::class, 'create'])->name('pengguna.create');
         Route::post('/pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
