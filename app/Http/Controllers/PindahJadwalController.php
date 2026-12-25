@@ -6,6 +6,7 @@ use App\Models\Jadwal;
 use App\Models\Lab;
 use App\Models\PindahJadwal;
 use App\Support\JadwalWaktu;
+use App\Support\SlotJadwal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -29,29 +30,30 @@ class PindahJadwalController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $user = auth()->user();
+        $user = $request->user();
         abort_unless($user->bisaAjukanPindahJadwal(), 403, 'Hanya mahasiswa dengan kelas dan angkatan yang sesuai yang dapat mengajukan pindah jadwal.');
 
         $jadwals = Jadwal::with(['kelas', 'lab'])
+            ->ruanganResmi()
             ->where('kelas_id', $user->kelas_id)
             ->where('angkatan', $user->angkatan)
             ->urutHari()
             ->get();
 
-        if ($jadwals->isEmpty()) {
-            return view('pindah_jadwal.create', [
-                'jadwals'  => $jadwals,
-                'labs'     => Lab::aktif()->orderBy('nama_lab')->get(),
-                'hariList' => Jadwal::HARI,
-            ])->with('error', 'Belum ada jadwal kelas Anda di salinan infojadwal.');
-        }
+        $hari = $request->filled('hari') && in_array($request->hari, Jadwal::HARI, true)
+            ? $request->hari
+            : ($jadwals->first()?->hari ?? 'Senin');
+        $labId = $request->filled('lab_id') ? (int) $request->lab_id : null;
 
         return view('pindah_jadwal.create', [
             'jadwals'  => $jadwals,
-            'labs'     => Lab::aktif()->orderBy('nama_lab')->get(),
+            'slots'    => SlotJadwal::kosong($hari, $labId),
+            'labs'     => Lab::daftarRuangan(true),
             'hariList' => Jadwal::HARI,
+            'filterHari' => $hari,
+            'filterLab' => $labId,
         ]);
     }
 
@@ -61,35 +63,68 @@ class PindahJadwalController extends Controller
         abort_unless($user->bisaAjukanPindahJadwal(), 403, 'Hanya mahasiswa dengan kelas dan angkatan yang sesuai yang dapat mengajukan pindah jadwal.');
 
         $validated = $request->validate([
-            'jadwal_asal_id'      => ['required', Rule::exists('jadwal', 'id')->where(fn ($q) => $q->where('kelas_id', $user->kelas_id)->where('angkatan', $user->angkatan))],
-            'lab_tujuan_id'       => 'required|exists:labs,id',
-            'hari_tujuan'         => ['required', Rule::in(Jadwal::HARI)],
-            'jam_mulai_tujuan'    => 'required|date_format:H:i',
-            'jam_selesai_tujuan'  => 'required|date_format:H:i|after:jam_mulai_tujuan',
-            'alasan'              => 'required|string|max:500',
+            'jadwal_asal_id'     => ['required', Rule::exists('jadwal', 'id')->where(fn ($q) => $q->where('kelas_id', $user->kelas_id)->where('angkatan', $user->angkatan))],
+            'slot'               => ['nullable', 'string'],
+            'lab_tujuan_id'      => ['nullable', 'integer', 'exists:labs,id'],
+            'hari_tujuan'        => ['nullable', Rule::in(Jadwal::HARI)],
+            'jam_mulai_tujuan'   => ['nullable', 'date_format:H:i'],
+            'jam_selesai_tujuan' => ['nullable', 'date_format:H:i'],
+            'alasan'             => 'required|string|max:500',
         ]);
 
-        $lab = Lab::findOrFail($validated['lab_tujuan_id']);
-        if (! $lab->isAktif()) {
-            throw ValidationException::withMessages(['lab_tujuan_id' => 'Lab tujuan tidak dapat dipinjam saat ini. Pilih lab lain.']);
+        $dariSlot = $request->filled('slot');
+
+        if ($dariSlot) {
+            $bagian = explode('|', $validated['slot']);
+            abort_unless(count($bagian) === 4, 422, 'Slot tujuan tidak valid.');
+            [$labId, $hari, $mulai, $selesai] = $bagian;
+        } else {
+            $request->validate([
+                'lab_tujuan_id'      => 'required|exists:labs,id',
+                'hari_tujuan'        => 'required',
+                'jam_mulai_tujuan'   => 'required',
+                'jam_selesai_tujuan' => 'required|after:jam_mulai_tujuan',
+            ]);
+            $labId = $validated['lab_tujuan_id'];
+            $hari = $validated['hari_tujuan'];
+            $mulai = $validated['jam_mulai_tujuan'];
+            $selesai = $validated['jam_selesai_tujuan'];
         }
 
-        $bentrok = PindahJadwal::bentrok(
-            $lab->id,
-            $validated['hari_tujuan'],
-            $validated['jam_mulai_tujuan'],
-            $validated['jam_selesai_tujuan']
-        );
+        $lab = Lab::findOrFail($labId);
+        if (! $lab->isRuanganResmi()) {
+            $kunci = $dariSlot ? 'slot' : 'lab_tujuan_id';
+            throw ValidationException::withMessages([$kunci => 'Ruangan tujuan hanya Lab 1 sampai Lab 5. Pilih ruangan lain.']);
+        }
+        if (! $lab->isAktif()) {
+            $kunci = $dariSlot ? 'slot' : 'lab_tujuan_id';
+            throw ValidationException::withMessages([$kunci => 'Lab tujuan tidak dapat dipinjam saat ini. Pilih slot lain.']);
+        }
 
-        if ($bentrok) {
+        if ($dariSlot && ! SlotJadwal::tersedia($lab->id, $hari, $mulai, $selesai)) {
             throw ValidationException::withMessages([
-                'jam_mulai_tujuan' => JadwalWaktu::pesanBentrok($bentrok),
+                'slot' => 'Slot ini tidak kosong berdasarkan salinan jadwal dan peminjaman yang disetujui. Pilih slot lain.',
             ]);
         }
 
-        PindahJadwal::create($validated + [
-            'user_id' => $user->id,
-            'status'  => 'Menunggu',
+        if (! $dariSlot) {
+            $bentrok = PindahJadwal::bentrok($lab->id, $hari, $mulai, $selesai);
+            if ($bentrok) {
+                throw ValidationException::withMessages([
+                    'jam_mulai_tujuan' => JadwalWaktu::pesanBentrok($bentrok),
+                ]);
+            }
+        }
+
+        PindahJadwal::create([
+            'user_id'            => $user->id,
+            'jadwal_asal_id'     => $validated['jadwal_asal_id'],
+            'lab_tujuan_id'      => $lab->id,
+            'hari_tujuan'        => $hari,
+            'jam_mulai_tujuan'   => $mulai,
+            'jam_selesai_tujuan' => $selesai,
+            'alasan'             => $validated['alasan'],
+            'status'             => 'Menunggu',
         ]);
 
         return redirect()->route('pindah-jadwal.index')
@@ -102,7 +137,7 @@ class PindahJadwalController extends Controller
 
         return view('pindah_jadwal.show', [
             'p'    => $pindahJadwal->load(['user.kelas', 'jadwalAsal.kelas', 'jadwalAsal.lab', 'labTujuan', 'pemroses', 'penyelesai']),
-            'labs' => Lab::aktif()->orderBy('nama_lab')->get(),
+            'labs' => Lab::daftarRuangan(true),
             'hariList' => Jadwal::HARI,
         ]);
     }
@@ -164,13 +199,22 @@ class PindahJadwalController extends Controller
     {
         abort_if($pindahJadwal->status !== 'Disetujui', 403, 'Hanya permintaan yang disetujui yang dapat ditandai selesai.');
 
-        $pindahJadwal->update([
-            'status'       => 'Selesai',
-            'selesai_oleh' => $request->user()->id,
-            'selesai_pada' => now(),
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($pindahJadwal, $request) {
+            Jadwal::where('id', $pindahJadwal->jadwal_asal_id)->update([
+                'lab_id'      => $pindahJadwal->lab_tujuan_id,
+                'hari'        => $pindahJadwal->hari_tujuan,
+                'jam_mulai'   => $pindahJadwal->jam_mulai_tujuan_label,
+                'jam_selesai' => $pindahJadwal->jam_selesai_tujuan_label,
+            ]);
 
-        return back()->with('success', 'Permintaan pindah jadwal ditandai Selesai.');
+            $pindahJadwal->update([
+                'status'       => 'Selesai',
+                'selesai_oleh' => $request->user()->id,
+                'selesai_pada' => now(),
+            ]);
+        });
+
+        return back()->with('success', 'Salinan jadwal diperbarui dan permintaan ditandai Selesai.');
     }
 
     public function destroy(Request $request, PindahJadwal $pindahJadwal)

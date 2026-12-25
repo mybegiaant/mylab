@@ -36,6 +36,11 @@ class AuthController extends Controller
             ->onlyInput('email');
     }
 
+    public function akun()
+    {
+        return view('akun.index', ['user' => auth()->user()->load('kelas')]);
+    }
+
     public function logout(Request $request)
     {
         Auth::logout();

@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Kelas;
+use App\Models\Lab;
+use App\Support\JadwalCsvImporter;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -10,25 +13,26 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $kelasA = DB::table('kelas')->insertGetId(['nama' => 'Kelas A', 'prodi' => 'Sistem Informasi']);
-        $kelasB = DB::table('kelas')->insertGetId(['nama' => 'Kelas B', 'prodi' => 'Sistem Informasi']);
-        $kelasC = DB::table('kelas')->insertGetId(['nama' => 'Kelas A', 'prodi' => 'Teknik Informatika']);
+        (new JadwalCsvImporter)->impor(base_path('data/jadwal.csv'));
 
-        $lab1 = DB::table('labs')->insertGetId([
-            'nama_lab' => 'Lab 1 Basis Data', 'lokasi' => 'Gedung A Lt. 1', 'kapasitas' => 30, 'status' => 'aktif',
-        ]);
-        $lab2 = DB::table('labs')->insertGetId([
-            'nama_lab' => 'Lab 2 Pemrograman Dasar', 'lokasi' => 'Gedung A Lt. 1', 'kapasitas' => 35, 'status' => 'aktif',
-        ]);
-        $lab3 = DB::table('labs')->insertGetId([
-            'nama_lab' => 'Lab 3 Pemrograman Lanjutan', 'lokasi' => 'Gedung A Lt. 2', 'kapasitas' => 30, 'status' => 'aktif',
-        ]);
-        $lab4 = DB::table('labs')->insertGetId([
-            'nama_lab' => 'Lab 4 Jaringan Komputer', 'lokasi' => 'Gedung B Lt. 1', 'kapasitas' => 25, 'status' => 'aktif',
-        ]);
-        $lab5 = DB::table('labs')->insertGetId([
-            'nama_lab' => 'Lab 5 Multimedia', 'lokasi' => 'Gedung B Lt. 2', 'kapasitas' => 25, 'status' => 'tidak_dapat_dipinjam',
-        ]);
+        $lokasi = [
+            'lab 1 basis data' => ['Gedung A Lt. 1', 30, 'aktif'],
+            'lab 2 pemrograman dasar' => ['Gedung A Lt. 1', 35, 'aktif'],
+            'lab 3 pemrograman lanjutan' => ['Gedung A Lt. 2', 30, 'aktif'],
+            'lab 4 jaringan komputer' => ['Gedung B Lt. 1', 25, 'aktif'],
+            'lab 5 multimedia' => ['Gedung B Lt. 2', 25, 'tidak_dapat_dipinjam'],
+        ];
+        foreach ($lokasi as $nama => [$gedung, $kapasitas, $status]) {
+            Lab::whereRaw('LOWER(nama_lab) = ?', [$nama])
+                ->update(['lokasi' => $gedung, 'kapasitas' => $kapasitas, 'status' => $status]);
+        }
+
+        $kelasMahasiswa = Kelas::where('nama', 'SI-2026-1-A')->firstOrFail();
+        $lab1 = Lab::whereRaw('LOWER(nama_lab) = ?', ['lab 1 basis data'])->firstOrFail();
+        $lab2 = Lab::whereRaw('LOWER(nama_lab) = ?', ['lab 2 pemrograman dasar'])->firstOrFail();
+        $lab3 = Lab::whereRaw('LOWER(nama_lab) = ?', ['lab 3 pemrograman lanjutan'])->firstOrFail();
+        $lab4 = Lab::whereRaw('LOWER(nama_lab) = ?', ['lab 4 jaringan komputer'])->firstOrFail();
+        $lab7 = Lab::whereRaw('LOWER(nama_lab) = ?', ['lab 7'])->firstOrFail();
 
         $kepala = DB::table('users')->insertGetId([
             'name' => 'Kepala Lab', 'email' => 'kepala@mylab.test',
@@ -41,32 +45,23 @@ class DatabaseSeeder extends Seeder
         $mahasiswa = DB::table('users')->insertGetId([
             'name' => 'Mahasiswa Satu', 'email' => 'user@mylab.test',
             'password' => Hash::make('user12345'), 'role' => 'mahasiswa',
-            'kelas_id' => $kelasA, 'angkatan' => '2024', 'aktif' => true,
+            'kelas_id' => $kelasMahasiswa->id, 'angkatan' => '2026', 'aktif' => true,
         ]);
         $dosen = DB::table('users')->insertGetId([
             'name' => 'Dosen Satu', 'email' => 'dosen@mylab.test',
             'password' => Hash::make('dosen12345'), 'role' => 'dosen', 'aktif' => true,
         ]);
 
-        $jadwal1 = DB::table('jadwal')->insertGetId([
-            'kelas_id' => $kelasA, 'angkatan' => '2024', 'lab_id' => $lab1,
-            'hari' => 'Senin', 'jam_mulai' => '07:30', 'jam_selesai' => '09:00',
-            'mata_kuliah' => 'Basis Data', 'dosen' => 'Dosen Satu', 'jenis' => 'Praktikum',
-        ]);
-        DB::table('jadwal')->insert([
-            'kelas_id' => $kelasB, 'angkatan' => '2024', 'lab_id' => $lab3,
-            'hari' => 'Rabu', 'jam_mulai' => '07:30', 'jam_selesai' => '09:00',
-            'mata_kuliah' => 'Pemrograman Web', 'dosen' => 'Dosen Dua', 'jenis' => 'Kuliah',
-        ]);
+        $jadwalAsal = DB::table('jadwal')->where('kelas_id', $kelasMahasiswa->id)->orderBy('id')->firstOrFail();
 
         $contoh = [
-            [$lab1, $mahasiswa, -40, '09:00', 120, 'Praktikum basis data', 'Selesai', $asisten],
-            [$lab2, $dosen, -33, '13:00', 120, 'Latihan pemrograman dasar', 'Selesai', $kepala],
-            [$lab3, $mahasiswa, -25, '10:00', 120, 'Pengerjaan proyek akhir', 'Disetujui', $asisten],
-            [$lab1, $mahasiswa, -18, '13:00', 120, 'Remedial praktikum', 'Ditolak', $kepala],
-            [$lab4, $dosen, -12, '14:00', 120, 'Simulasi jaringan', 'Disetujui', $asisten],
-            [$lab2, $mahasiswa, 2, '10:00', 120, 'Latihan ujian', 'Menunggu', null],
-            [$lab3, $mahasiswa, 5, '15:00', 120, 'Praktikum tambahan', 'Menunggu', null],
+            [$lab1->id, $mahasiswa, -40, '09:00', 120, 'Praktikum basis data', 'Selesai', $asisten],
+            [$lab2->id, $dosen, -33, '13:00', 120, 'Latihan pemrograman dasar', 'Selesai', $kepala],
+            [$lab3->id, $mahasiswa, -25, '10:00', 120, 'Pengerjaan proyek akhir', 'Disetujui', $asisten],
+            [$lab1->id, $mahasiswa, -18, '13:00', 120, 'Remedial praktikum', 'Ditolak', $kepala],
+            [$lab4->id, $dosen, -12, '14:00', 120, 'Simulasi jaringan', 'Disetujui', $asisten],
+            [$lab2->id, $mahasiswa, 2, '10:00', 120, 'Latihan ujian', 'Menunggu', null],
+            [$lab3->id, $mahasiswa, 5, '15:00', 120, 'Praktikum tambahan', 'Menunggu', null],
         ];
 
         foreach ($contoh as [$lab, $user, $hari, $jam, $durasi, $keperluan, $status, $pemroses]) {
@@ -89,12 +84,12 @@ class DatabaseSeeder extends Seeder
 
         DB::table('pindah_jadwal')->insert([
             'user_id' => $mahasiswa,
-            'jadwal_asal_id' => $jadwal1,
-            'lab_tujuan_id' => $lab2,
-            'hari_tujuan' => 'Selasa',
-            'jam_mulai_tujuan' => '07:30',
-            'jam_selesai_tujuan' => '09:00',
-            'alasan' => 'Kelas A diperpanjang untuk praktikum gabungan.',
+            'jadwal_asal_id' => $jadwalAsal->id,
+            'lab_tujuan_id' => $lab7->id,
+            'hari_tujuan' => 'Sabtu',
+            'jam_mulai_tujuan' => '08:15',
+            'jam_selesai_tujuan' => '09:45',
+            'alasan' => 'Kelas diperpanjang untuk praktikum gabungan.',
             'status' => 'Menunggu',
             'created_at' => now()->subDay(),
             'updated_at' => now()->subDay(),

@@ -4,10 +4,13 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
-    <h3 class="mb-0">Dashboard Admin</h3>
-    <div class="d-flex gap-2">
+    <div>
+        <span class="my-accent-line mb-2"></span>
+        <h1 class="my-page-title mb-0">Dashboard Admin</h1>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
         <a href="{{ route('pindah-jadwal.index') }}" class="btn btn-outline-primary btn-sm">Pindah Jadwal @if ($pindahMenunggu > 0) <span class="badge notif-badge">{{ $pindahMenunggu }}</span> @endif</a>
-        <a href="{{ route('laporan.index') }}" class="btn btn-outline-secondary btn-sm">Lihat laporan lengkap</a>
+        <a class="my-link" href="{{ route('laporan.index') }}">Lihat laporan lengkap <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
     </div>
 </div>
 
@@ -42,12 +45,15 @@
         <div class="card h-100"><div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="mb-0">Perlu tindakan (peminjaman)</h6>
-                <span class="small text-muted">Lihat semua</span>
+                <a class="my-link" href="{{ route('transaksi.index', ['status' => 'Menunggu']) }}">Lihat semua <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
             </div>
             <ul class="list-group list-group-flush">
                 @forelse ($perluTindakan as $t)
                     <li class="list-group-item px-0">
-                        {{ $t->user->name ?? $t->user->email }} — {{ $t->lab->nama_lab }}
+                        <a class="my-link" style="padding:0 4px" href="{{ route('transaksi.show', $t) }}">
+                            {{ $t->user->name ?? $t->user->email }} — {{ $t->lab->nama_lab }}
+                            <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                        </a>
                         <div class="small text-muted">{{ $t->tanggal_pinjam->format('d/m/Y') }}, {{ $t->jam_label }}</div>
                     </li>
                 @empty
@@ -60,12 +66,15 @@
         <div class="card h-100"><div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h6 class="mb-0">Perlu tindakan (pindah jadwal)</h6>
-                <span class="small text-muted">Lihat semua</span>
+                <a class="my-link" href="{{ route('pindah-jadwal.index', ['status' => 'Menunggu']) }}">Lihat semua <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
             </div>
             <ul class="list-group list-group-flush">
                 @forelse ($pindahTindakan as $p)
                     <li class="list-group-item px-0">
-                        {{ $p->user->name ?? $p->user->email }} — {{ $p->labTujuan->nama_lab }}
+                        <a class="my-link" style="padding:0 4px" href="{{ route('pindah-jadwal.show', $p) }}">
+                            {{ $p->user->name ?? $p->user->email }} — {{ $p->labTujuan->nama_lab }}
+                            <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                        </a>
                         <div class="small text-muted">{{ $p->hari_tujuan }}, {{ $p->jam_tujuan_label }}</div>
                     </li>
                 @empty

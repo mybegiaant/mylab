@@ -24,6 +24,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/akun', [AuthController::class, 'akun'])->name('akun');
 
     Route::get('/lab', [LabController::class, 'index'])->name('lab.index');
     Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
@@ -70,6 +71,9 @@ Route::middleware('auth')->group(function () {
             ->name('pindah-jadwal.status');
         Route::patch('/pindah-jadwal/{pindahJadwal}/selesai', [PindahJadwalController::class, 'selesai'])
             ->name('pindah-jadwal.selesai');
+
+        Route::get('/jadwal/impor', [JadwalController::class, 'imporForm'])->name('jadwal.impor');
+        Route::post('/jadwal/impor', [JadwalController::class, 'impor'])->name('jadwal.impor.proses');
 
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('/laporan/pdf', [LaporanController::class, 'pdf'])->name('laporan.pdf');

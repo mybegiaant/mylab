@@ -20,7 +20,7 @@ class Jadwal extends Model
     protected $table = 'jadwal';
 
     protected $fillable = [
-        'kelas_id', 'angkatan', 'lab_id', 'hari', 'jam_mulai', 'jam_selesai',
+        'activity_id', 'kelas_id', 'angkatan', 'lab_id', 'hari', 'jam_mulai', 'jam_selesai',
         'mata_kuliah', 'dosen', 'jenis',
     ];
 
@@ -54,13 +54,31 @@ class Jadwal extends Model
             ->orWhereHas('lab', fn ($l) => $l->where('nama_lab', 'like', "%{$kw}%"))));
     }
 
+    public function scopeRuanganResmi(Builder $query): Builder
+    {
+        return $query->whereHas('lab', fn (Builder $l) => $l->ruanganResmi());
+    }
+
     public function scopeFilter(Builder $query, array $f): Builder
     {
+        $prodiMap = [
+            'PTI' => 'Pendidikan Teknologi Informasi',
+            'SI' => 'Sistem Informasi',
+        ];
+        $jenisMap = [
+            'teori' => 'Kuliah',
+            'praktik' => 'Praktikum',
+        ];
+        $prodi = $prodiMap[strtoupper((string) ($f['prodi'] ?? ''))] ?? ($f['prodi'] ?? null);
+        $jenis = $jenisMap[strtolower((string) ($f['jenis'] ?? ''))] ?? null;
+
         return $query
             ->cari($f['q'] ?? null)
             ->when($f['lab_id'] ?? null, fn ($q, $v) => $q->where('lab_id', $v))
             ->when($f['hari'] ?? null, fn ($q, $v) => $q->where('hari', $v))
-            ->when($f['kelas_id'] ?? null, fn ($q, $v) => $q->where('kelas_id', $v));
+            ->when($f['kelas_id'] ?? null, fn ($q, $v) => $q->where('kelas_id', $v))
+            ->when($prodi, fn ($q, $v) => $q->whereHas('kelas', fn (Builder $k) => $k->where('prodi', $v)))
+            ->when($jenis, fn ($q, $v) => $q->where('jenis', $v));
     }
 
     public function scopeUrutHari(Builder $query): Builder

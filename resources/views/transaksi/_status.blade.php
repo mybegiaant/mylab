@@ -1,9 +1,12 @@
 ﻿@php
     $kelas = [
-        'Menunggu'  => 'status-Menunggu',
-        'Disetujui' => 'status-Disetujui',
-        'Ditolak'   => 'status-Ditolak',
-        'Selesai'   => 'status-Selesai',
+        'Menunggu'  => ['status-Menunggu', 'schedule'],
+        'Disetujui' => ['status-Disetujui', 'check_circle'],
+        'Ditolak'   => ['status-Ditolak', 'cancel'],
+        'Selesai'   => ['status-Selesai', 'task_alt'],
     ];
+    [$warna, $ikon] = $kelas[$status] ?? ['status-Menunggu', 'schedule'];
 @endphp
-<span class="status-badge {{ $kelas[$status] ?? 'status-Menunggu' }}">{{ $status }}</span>
+<span class="status-badge {{ $warna }}">
+    <span class="material-symbols-rounded" aria-hidden="true">{{ $ikon }}</span> {{ $status }}
+</span>

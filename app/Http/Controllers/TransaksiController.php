@@ -25,21 +25,25 @@ class TransaksiController extends Controller
         return view('transaksi.index', [
             'transaksis'   => $transaksis,
             'statusList'   => Transaksi::STATUS,
-            'labs'         => Lab::orderBy('nama_lab')->get(),
+            'labs'         => Lab::daftarRuangan(),
             'pindahBaru'   => \App\Models\PindahJadwal::menunggu()->count(),
         ]);
     }
 
     public function create()
     {
-        return view('transaksi.create', ['labs' => Lab::aktif()->orderBy('nama_lab')->get()]);
+        return view('transaksi.create', ['labs' => Lab::daftarRuangan(true)]);
     }
 
     public function store(Request $request)
     {
         $validated = $this->validateData($request);
-        $durasiMenit = $this->durasiMenit($validated);
+        $durasiMenit = (int) $validated['durasi_menit'];
         $lab = Lab::findOrFail($validated['lab_id']);
+
+        if (! $lab->isRuanganResmi()) {
+            throw ValidationException::withMessages(['lab_id' => 'Ruangan hanya Lab 1 sampai Lab 5. Pilih lab lain.']);
+        }
 
         if (! $lab->isAktif()) {
             throw ValidationException::withMessages(['lab_id' => 'Lab ini tidak dapat dipinjam saat ini. Pilih lab lain.']);
@@ -78,7 +82,7 @@ class TransaksiController extends Controller
 
         return view('transaksi.show', [
             't'    => $transaksi->load(['user.kelas', 'lab', 'pemroses']),
-            'labs' => Lab::aktif()->orderBy('nama_lab')->get(),
+            'labs' => Lab::daftarRuangan(true),
         ]);
     }
 
@@ -88,8 +92,12 @@ class TransaksiController extends Controller
         abort_if($transaksi->status !== 'Menunggu', 403, 'Pengajuan yang sudah diproses tidak dapat diubah.');
 
         $validated = $this->validateData($request);
-        $durasiMenit = $this->durasiMenit($validated);
+        $durasiMenit = (int) $validated['durasi_menit'];
         $lab = Lab::findOrFail($validated['lab_id']);
+
+        if (! $lab->isRuanganResmi()) {
+            throw ValidationException::withMessages(['lab_id' => 'Ruangan hanya Lab 1 sampai Lab 5. Pilih lab lain.']);
+        }
 
         if (! $lab->isAktif()) {
             throw ValidationException::withMessages(['lab_id' => 'Lab ini tidak dapat dipinjam saat ini. Pilih lab lain.']);
@@ -193,20 +201,17 @@ class TransaksiController extends Controller
             'lab_id'         => 'required|exists:labs,id',
             'tanggal_pinjam' => 'required|date|after_or_equal:today',
             'jam_mulai'      => 'required|date_format:H:i',
-            'durasi_jam'     => 'required|integer|min:0|max:12',
-            'durasi_menit'   => 'required|integer|min:0|max:59',
+            'durasi_menit'   => 'required|integer|min:15|max:720',
             'keperluan'      => 'required|string|max:500',
+        ], [
+            'jam_mulai.date_format' => 'Format jam mulai salah. Gunakan format 24 jam, contoh 13:30.',
+            'jam_mulai.required'    => 'Jam mulai wajib diisi.',
+            'durasi_menit.required' => 'Durasi wajib diisi.',
+            'durasi_menit.integer'  => 'Durasi harus berupa angka dalam menit.',
+            'durasi_menit.min'      => 'Durasi peminjaman minimal 15 menit.',
+            'durasi_menit.max'      => 'Durasi peminjaman maksimal 720 menit (12 jam).',
+            'tanggal_pinjam.after_or_equal' => 'Tanggal tidak boleh sebelum hari ini.',
         ]);
-    }
-
-    private function durasiMenit(array $validated): int
-    {
-        $durasiMenit = ((int) $validated['durasi_jam'] * 60) + (int) $validated['durasi_menit'];
-        if ($durasiMenit < 15) {
-            throw ValidationException::withMessages(['durasi_jam' => 'Durasi peminjaman minimal 15 menit.']);
-        }
-
-        return $durasiMenit;
     }
 
     private function authorizeAkses(Request $request, Transaksi $transaksi): void

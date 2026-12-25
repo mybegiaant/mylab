@@ -3,39 +3,44 @@
 @section('title', 'Detail Pindah Jadwal')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h3 class="mb-0">Detail Pindah Jadwal #{{ $p->id }}</h3>
-    <a href="{{ route('pindah-jadwal.index') }}" class="btn btn-secondary btn-sm">Kembali</a>
-</div>
+<div class="my-stack">
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div>
+            <span class="my-accent-line mb-2"></span>
+            <h1 class="my-page-title mb-0">Detail Pindah Jadwal #{{ $p->id }}</h1>
+        </div>
+        <a href="{{ route('pindah-jadwal.index') }}" class="my-link">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Kembali
+        </a>
+    </div>
 
-<div class="card mb-3">
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Status</dt>
-            <dd class="col-sm-9">@include('transaksi._status', ['status' => $p->status])</dd>
+    <div class="my-card">
+        <dl class="my-detail-list">
+            <dt>Status</dt>
+            <dd>@include('transaksi._status', ['status' => $p->status])</dd>
 
-            <dt class="col-sm-3">Mahasiswa</dt>
-            <dd class="col-sm-9">{{ $p->user->name ?? $p->user->email }} ({{ $p->user->kelas?->nama }} · Angkatan {{ $p->user->angkatan }})</dd>
+            <dt>Mahasiswa</dt>
+            <dd>{{ $p->user->name ?? $p->user->email }} ({{ $p->user->kelas?->nama }} · Angkatan {{ $p->user->angkatan }})</dd>
 
-            <dt class="col-sm-3">Jadwal Asal</dt>
-            <dd class="col-sm-9">
+            <dt>Jadwal Asal</dt>
+            <dd>
                 {{ $p->jadwalAsal?->mata_kuliah }} · {{ $p->jadwalAsal?->hari }}, {{ $p->jadwalAsal?->jam_label }}<br>
-                <small class="text-muted">{{ $p->jadwalAsal?->lab?->nama_lab }} · {{ $p->jadwalAsal?->dosen }} · {{ $p->jadwalAsal?->jenis }}</small>
+                <span class="my-muted">{{ $p->jadwalAsal?->lab?->nama_lab }} · {{ $p->jadwalAsal?->dosen }} · {{ $p->jadwalAsal?->jenis }}</span>
             </dd>
 
-            <dt class="col-sm-3">Tujuan</dt>
-            <dd class="col-sm-9">{{ $p->hari_tujuan }}, {{ $p->jam_tujuan_label }} · {{ $p->labTujuan->nama_lab }}</dd>
+            <dt>Tujuan</dt>
+            <dd>{{ $p->hari_tujuan }}, {{ $p->jam_tujuan_label }} · {{ $p->labTujuan->nama_lab }}</dd>
 
-            <dt class="col-sm-3">Alasan</dt>
-            <dd class="col-sm-9">{{ $p->alasan }}</dd>
+            <dt>Alasan</dt>
+            <dd>{{ $p->alasan }}</dd>
 
             @if ($p->alasan_penolakan)
-                <dt class="col-sm-3">Alasan penolakan</dt>
-                <dd class="col-sm-9 text-danger" style="white-space:pre-line">{{ $p->alasan_penolakan }}</dd>
+                <dt>Alasan penolakan</dt>
+                <dd style="color:var(--my-danger);white-space:pre-line">{{ $p->alasan_penolakan }}</dd>
             @endif
 
-            <dt class="col-sm-3">Diproses oleh</dt>
-            <dd class="col-sm-9">
+            <dt>Diproses oleh</dt>
+            <dd>
                 @if ($p->diproses_pada)
                     {{ $p->pemroses?->name ?? '(akun dihapus)' }}, {{ $p->diproses_pada->format('d/m/Y H:i') }}
                 @else
@@ -44,30 +49,31 @@
             </dd>
 
             @if ($p->selesai_pada)
-                <dt class="col-sm-3">Ditandai selesai</dt>
-                <dd class="col-sm-9">{{ $p->penyelesai?->name ?? '(akun dihapus)' }}, {{ $p->selesai_pada->format('d/m/Y H:i') }}</dd>
+                <dt>Ditandai selesai</dt>
+                <dd>{{ $p->penyelesai?->name ?? '(akun dihapus)' }}, {{ $p->selesai_pada->format('d/m/Y H:i') }}</dd>
             @endif
         </dl>
     </div>
-</div>
 
-@if (auth()->user()->isAdmin())
-    <div class="card mb-3">
-        <div class="card-body">
-            <h5 class="mb-2">Tindakan Admin</h5>
+    @if (auth()->user()->isAdmin())
+        <div class="my-card my-stack">
+            <h2 class="mb-0" style="font-size:20px">Tindakan Admin</h2>
             @if ($p->status === 'Disetujui')
-                <p class="small text-muted">Setelah mengubah jadwal di infojadwal dan memperbarui salinan jadwal, tandai permintaan ini selesai.</p>
+                <p class="my-muted mb-0">Setelah mengubah jadwal di infojadwal dan memperbarui salinan jadwal, tandai permintaan ini selesai.</p>
             @endif
             @include('pindah_jadwal._aksi', ['p' => $p])
+            @if (in_array('Ditolak', \App\Models\PindahJadwal::ALUR[$p->status] ?? [], true))
+                @include('transaksi._tolak_modal', ['t' => $p, 'rute' => 'pindah-jadwal.status', 'id' => 'tolak-p-' . $p->id])
+            @endif
         </div>
-    </div>
-@endif
+    @endif
 
-@if (auth()->id() === $p->user_id && $p->status === 'Menunggu')
-    <form action="{{ route('pindah-jadwal.destroy', $p) }}" method="POST"
-          onsubmit="return confirm('Yakin hapus permintaan ini?')">
-        @csrf @method('DELETE')
-        <button type="submit" class="btn btn-outline-danger btn-sm">Hapus Permintaan</button>
-    </form>
-@endif
+    @if (auth()->id() === $p->user_id && $p->status === 'Menunggu')
+        <form action="{{ route('pindah-jadwal.destroy', $p) }}" method="POST"
+              onsubmit="return confirm('Yakin hapus permintaan ini?')">
+            @csrf @method('DELETE')
+            <button type="submit" class="my-btn my-btn-danger">Hapus Permintaan</button>
+        </form>
+    @endif
+</div>
 @endsection
