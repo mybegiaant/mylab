@@ -4,4 +4,4 @@
     $ikon = $aktif ? (request('arah') === 'asc' ? ' ▲' : ' ▼') : '';
 @endphp
 <a href="{{ request()->fullUrlWithQuery(['sort' => $kolom, 'arah' => $arahBaru, 'page' => null]) }}"
-   class="text-decoration-none text-dark">{{ $label }}{{ $ikon }}</a>
+   class="text-decoration-none text-reset">{{ $label }}{{ $ikon }}</a>

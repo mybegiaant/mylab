@@ -14,7 +14,7 @@ class LaporanTest extends TestCase
 
     public function test_admin_membuka_halaman_laporan_rekap_tampil(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->kepalaLab()->create();
         Transaksi::factory()->create();
 
         $response = $this->actingAs($admin)->get('/laporan');
@@ -25,7 +25,7 @@ class LaporanTest extends TestCase
 
     public function test_admin_mengekspor_pdf_dan_excel(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->asistenLab()->create();
         Transaksi::factory()->create();
 
         $this->actingAs($admin)->get('/laporan/pdf')->assertOk();

@@ -1,8 +1,9 @@
 ﻿@php
-    $warna = match ($status) {
-        'Disetujui' => 'primary',
-        'Ditolak'   => 'dark',
-        default     => 'secondary',
-    };
+    $kelas = [
+        'Menunggu'  => 'status-Menunggu',
+        'Disetujui' => 'status-Disetujui',
+        'Ditolak'   => 'status-Ditolak',
+        'Selesai'   => 'status-Selesai',
+    ];
 @endphp
-<span class="badge text-bg-{{ $warna }}">{{ $status }}</span>
+<span class="status-badge {{ $kelas[$status] ?? 'status-Menunggu' }}">{{ $status }}</span>

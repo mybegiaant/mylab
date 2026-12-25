@@ -36,6 +36,17 @@ class AutentikasiTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_akun_nonaktif_tidak_bisa_login(): void
+    {
+        $user = User::factory()->nonaktif()->create(['password' => 'secret123']);
+
+        $response = $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'secret123']);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors(['email' => 'Akun Anda telah dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali.']);
+        $this->assertGuest();
+    }
+
     public function test_user_logout_sesi_berakhir(): void
     {
         $user = User::factory()->create();

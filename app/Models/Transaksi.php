@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\JadwalWaktu;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,25 +13,27 @@ use Illuminate\Support\Carbon;
 class Transaksi extends Model
 {
     use HasFactory;
-    public const STATUS = ['Menunggu Persetujuan', 'Disetujui', 'Ditolak'];
+
+    public const STATUS = ['Menunggu', 'Disetujui', 'Ditolak', 'Selesai'];
 
     public const ALUR = [
-        'Menunggu Persetujuan' => ['Disetujui', 'Ditolak'],
+        'Menunggu' => ['Disetujui', 'Ditolak'],
+        'Disetujui' => ['Selesai'],
     ];
 
     protected $table = 'transaksi';
 
     protected $fillable = [
-        'user_id', 'lab_id', 'tanggal_pinjam', 'durasi_menit', 'keperluan', 'status',
-        'alasan_pindah', 'diproses_oleh', 'diproses_pada',
+        'user_id', 'lab_id', 'tanggal_pinjam', 'jam_mulai', 'durasi_menit',
+        'keperluan', 'status', 'alasan_penolakan', 'diproses_oleh', 'diproses_pada',
     ];
 
     protected function casts(): array
     {
         return [
-            'tanggal_pinjam' => 'datetime',
-            'diproses_pada'  => 'datetime',
-            'durasi_menit'   => 'integer',
+            'tanggal_pinjam' => 'date',
+            'diproses_pada' => 'datetime',
+            'durasi_menit' => 'integer',
         ];
     }
 
@@ -49,6 +52,21 @@ class Transaksi extends Model
         return $this->belongsTo(User::class, 'diproses_oleh');
     }
 
+    protected function jamMulaiLabel(): Attribute
+    {
+        return Attribute::get(fn () => substr((string) $this->jam_mulai, 0, 5));
+    }
+
+    protected function jamSelesai(): Attribute
+    {
+        return Attribute::get(fn () => JadwalWaktu::jamSelesai($this->jam_mulai_label, (int) $this->durasi_menit));
+    }
+
+    protected function jamLabel(): Attribute
+    {
+        return Attribute::get(fn () => JadwalWaktu::rentang($this->jam_mulai_label, $this->jam_selesai));
+    }
+
     protected function durasiLabel(): Attribute
     {
         return Attribute::get(function () {
@@ -64,31 +82,57 @@ class Transaksi extends Model
         });
     }
 
-    protected function selesaiPinjam(): Attribute
-    {
-        return Attribute::get(fn () => $this->tanggal_pinjam?->copy()->addMinutes((int) ($this->durasi_menit ?? 0)));
-    }
-
     public function scopeDisetujui(Builder $query): Builder
     {
-        return $query->where('status', 'Disetujui');
+        return $query->whereIn('status', ['Disetujui', 'Selesai']);
     }
 
-    public static function adaBentrok(int $labId, $mulai, int $durasiMenit, ?int $abaikanId = null): bool
+    public static function bentrok(int $labId, $tanggal, string $jamMulai, int $durasiMenit, ?int $abaikanId = null): array
     {
-        $mulai = Carbon::parse($mulai);
-        $selesai = $mulai->copy()->addMinutes($durasiMenit);
+        $tanggal = Carbon::parse($tanggal)->toDateString();
+        $hari = JadwalWaktu::hariDariTanggal($tanggal);
+        $jamSelesai = JadwalWaktu::jamSelesai($jamMulai, $durasiMenit);
+        $bentrok = Jadwal::bentrok($labId, $hari, $jamMulai, $jamSelesai);
 
-        return static::query()
+        static::with('user')
             ->where('lab_id', $labId)
-            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_pinjam', $tanggal)
+            ->whereIn('status', ['Disetujui', 'Selesai'])
             ->when($abaikanId, fn ($q) => $q->where('id', '!=', $abaikanId))
-            ->get(['id', 'tanggal_pinjam', 'durasi_menit'])
-            ->contains(function ($t) use ($mulai, $selesai) {
-                $tMulai = Carbon::parse($t->tanggal_pinjam);
-                $tSelesai = $tMulai->copy()->addMinutes((int) $t->durasi_menit);
-                return $mulai->lt($tSelesai) && $selesai->gt($tMulai);
+            ->get()
+            ->each(function ($t) use (&$bentrok, $jamMulai, $jamSelesai) {
+                $mulai = $t->jam_mulai_label;
+                $selesai = $t->jam_selesai;
+                if (JadwalWaktu::beririsan($jamMulai, $jamSelesai, $mulai, $selesai)) {
+                    $bentrok[] = [
+                        'jenis' => 'Peminjaman disetujui',
+                        'keterangan' => "{$t->user->name} ({$t->tanggal_pinjam->format('d/m/Y')}, {$mulai} - {$selesai})",
+                    ];
+                }
             });
+
+        PindahJadwal::with('user')
+            ->where('lab_tujuan_id', $labId)
+            ->where('hari_tujuan', $hari)
+            ->whereIn('status', ['Disetujui', 'Selesai'])
+            ->get()
+            ->each(function ($p) use (&$bentrok, $jamMulai, $jamSelesai) {
+                $mulai = substr($p->jam_mulai_tujuan, 0, 5);
+                $selesai = substr($p->jam_selesai_tujuan, 0, 5);
+                if (JadwalWaktu::beririsan($jamMulai, $jamSelesai, $mulai, $selesai)) {
+                    $bentrok[] = [
+                        'jenis' => 'Pindah jadwal disetujui',
+                        'keterangan' => "{$p->user->name} ({$p->hari_tujuan}, {$mulai} - {$selesai})",
+                    ];
+                }
+            });
+
+        return $bentrok;
+    }
+
+    public static function adaBentrok(int $labId, $tanggal, string $jamMulai, int $durasiMenit, ?int $abaikanId = null): bool
+    {
+        return static::bentrok($labId, $tanggal, $jamMulai, $durasiMenit, $abaikanId) !== [];
     }
 
     public function scopeFilter(Builder $query, array $f): Builder
@@ -98,7 +142,8 @@ class Transaksi extends Model
                 $q->where(fn ($w) => $w
                     ->where('keperluan', 'like', "%{$kw}%")
                     ->orWhereHas('lab', fn ($l) => $l->where('nama_lab', 'like', "%{$kw}%"))
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$kw}%")));
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$kw}%")
+                        ->orWhere('email', 'like', "%{$kw}%")));
             })
             ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($f['lab_id'] ?? null, fn ($q, $v) => $q->where('lab_id', $v))
@@ -115,7 +160,7 @@ class Transaksi extends Model
             'peminjam' => $query->orderBy(User::select('name')->whereColumn('users.id', 'transaksi.user_id'), $arah),
             'lab'      => $query->orderBy(Lab::select('nama_lab')->whereColumn('labs.id', 'transaksi.lab_id'), $arah),
             'status'   => $query->orderBy('status', $arah),
-            default    => $query->orderBy('tanggal_pinjam', $arah),
+            default    => $query->orderBy('tanggal_pinjam', $arah)->orderBy('jam_mulai', $arah),
         };
     }
 }

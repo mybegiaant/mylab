@@ -13,13 +13,17 @@ class JadwalController extends Controller
     public function index(Request $request)
     {
         $jadwals = Jadwal::with(['kelas', 'lab'])
-            ->cari($request->q)
-            ->when($request->hari, fn ($q, $hari) => $q->where('hari', $hari))
+            ->filter($request->only(['q', 'lab_id', 'hari', 'kelas_id']))
             ->urutHari()
             ->paginate(10)
             ->withQueryString();
 
-        return view('jadwal.index', ['jadwals' => $jadwals, 'hariList' => Jadwal::HARI]);
+        return view('jadwal.index', [
+            'jadwals'  => $jadwals,
+            'hariList' => Jadwal::HARI,
+            'labs'     => Lab::orderBy('nama_lab')->get(),
+            'kelas'    => Kelas::orderBy('nama')->get(),
+        ]);
     }
 
     public function create()
@@ -33,7 +37,7 @@ class JadwalController extends Controller
 
         if ($this->adaBentrok($validated)) {
             return back()->withInput()
-                ->withErrors(['jam_mulai' => 'Lab sudah terpakai pada hari dan jam tersebut.']);
+                ->withErrors(['jam_mulai' => 'Lab sudah terpakai pada hari dan jam tersebut. Pilih lab atau jam lain.']);
         }
 
         Jadwal::create($validated);
@@ -52,7 +56,7 @@ class JadwalController extends Controller
 
         if ($this->adaBentrok($validated, $jadwal->id)) {
             return back()->withInput()
-                ->withErrors(['jam_mulai' => 'Lab sudah terpakai pada hari dan jam tersebut.']);
+                ->withErrors(['jam_mulai' => 'Lab sudah terpakai pada hari dan jam tersebut. Pilih lab atau jam lain.']);
         }
 
         $jadwal->update($validated);
@@ -71,20 +75,25 @@ class JadwalController extends Controller
     {
         return [
             'kelas_id'    => 'required|exists:kelas,id',
+            'angkatan'    => 'required|string|max:10',
             'lab_id'      => 'required|exists:labs,id',
             'hari'        => ['required', Rule::in(Jadwal::HARI)],
             'jam_mulai'   => 'required|date_format:H:i',
             'jam_selesai' => 'required|date_format:H:i|after:jam_mulai',
             'mata_kuliah' => 'required|string|max:150',
+            'dosen'       => 'nullable|string|max:150',
+            'jenis'       => ['required', Rule::in(Jadwal::JENIS)],
         ];
     }
 
     private function dataForm(): array
     {
         return [
-            'kelas'    => Kelas::orderBy('nama')->get(),
-            'labs'     => Lab::orderBy('nama_lab')->get(),
-            'hariList' => Jadwal::HARI,
+            'kelas'     => Kelas::orderBy('nama')->get(),
+            'labs'      => Lab::orderBy('nama_lab')->get(),
+            'hariList'  => Jadwal::HARI,
+            'jenisList' => Jadwal::JENIS,
+            'angkatan'  => range((int) date('Y') - 4, (int) date('Y') + 1),
         ];
     }
 

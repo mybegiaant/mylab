@@ -75,7 +75,7 @@
             <div class="fs-3">{{ $total }}</div><small>Total</small>
         </div></div>
     </div>
-    @foreach (['Menunggu Persetujuan' => 'secondary', 'Disetujui' => 'primary', 'Ditolak' => 'dark'] as $s => $warna)
+    @foreach (['Menunggu' => 'stone', 'Disetujui' => 'blue', 'Ditolak' => 'scarlet', 'Selesai' => 'selesai'] as $s => $warna)
         <div class="col-6 col-md-2">
             <div class="card text-bg-{{ $warna }}"><div class="card-body">
                 <div class="fs-3">{{ $rekapStatus[$s] }}</div><small>{{ $s }}</small>
@@ -113,8 +113,8 @@
     <thead>
         <tr>
             <th>No</th>
-            <th>@include('laporan._urut', ['kolom' => 'tanggal', 'label' => 'Waktu'])</th>
-            <th>Durasi</th>
+            <th>@include('laporan._urut', ['kolom' => 'tanggal', 'label' => 'Tanggal'])</th>
+            <th>Jam / Durasi</th>
             <th>@include('laporan._urut', ['kolom' => 'peminjam', 'label' => 'Peminjam'])</th>
             <th>Kelas</th>
             <th>@include('laporan._urut', ['kolom' => 'lab', 'label' => 'Lab'])</th>
@@ -127,9 +127,9 @@
         @forelse ($transaksis as $t)
             <tr>
                 <td>{{ $transaksis->firstItem() + $loop->index }}</td>
-                <td>{{ $t->tanggal_pinjam->format('d/m/Y H:i') }}</td>
-                <td>{{ $t->durasi_label }}</td>
-                <td>{{ $t->user->name }}</td>
+                <td>{{ $t->tanggal_pinjam->format('d/m/Y') }}</td>
+                <td>{{ $t->jam_label }} <small class="text-muted">({{ $t->durasi_label }})</small></td>
+                <td>{{ $t->user->name ?? $t->user->email }}</td>
                 <td>{{ $t->user->kelas?->label ?? '-' }}</td>
                 <td>{{ $t->lab->nama_lab }}</td>
                 <td>{{ $t->keperluan }}</td>
@@ -152,7 +152,7 @@ new Chart(document.getElementById('chartStatus'), {
     type: 'doughnut',
     data: {
         labels: @json($rekapStatus->keys()),
-        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#6c757d', '#0d6efd', '#212529'] }]
+        datasets: [{ data: @json($rekapStatus->values()), backgroundColor: ['#819EA8', '#1034A6', '#CC1D00', '#6c757d'] }]
     },
     options: { maintainAspectRatio: false }
 });
@@ -160,7 +160,7 @@ new Chart(document.getElementById('chartLab'), {
     type: 'bar',
     data: {
         labels: @json($rekapLab->keys()),
-        datasets: [{ label: 'Jumlah peminjaman', data: @json($rekapLab->values()), backgroundColor: '#0d6efd' }]
+        datasets: [{ label: 'Jumlah peminjaman', data: @json($rekapLab->values()), backgroundColor: '#1034A6' }]
     },
     options: {
         maintainAspectRatio: false,

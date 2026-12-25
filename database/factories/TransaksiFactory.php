@@ -13,15 +13,21 @@ class TransaksiFactory extends Factory
         return [
             'user_id' => User::factory(),
             'lab_id' => Lab::factory(),
-            'tanggal_pinjam' => now()->addDay()->setTime(9, 0),
+            'tanggal_pinjam' => now()->addDay()->toDateString(),
+            'jam_mulai' => '09:00',
             'durasi_menit' => 60,
             'keperluan' => 'Praktikum',
-            'status' => 'Menunggu Persetujuan',
+            'status' => 'Menunggu',
         ];
     }
 
     public function disetujui(): static
     {
-        return $this->state(fn () => ['status' => 'Disetujui', 'diproses_oleh' => null, 'diproses_pada' => now()]);
+        return $this->state(fn () => ['status' => 'Disetujui', 'diproses_pada' => now()]);
+    }
+
+    public function ditolak(): static
+    {
+        return $this->state(fn () => ['status' => 'Ditolak', 'alasan_penolakan' => 'Jadwal tidak tersedia', 'diproses_pada' => now()]);
     }
 }

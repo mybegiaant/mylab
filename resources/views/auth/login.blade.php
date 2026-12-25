@@ -7,7 +7,8 @@
     <div class="col-md-5">
         <div class="card shadow-sm">
             <div class="card-body p-4">
-                <h4 class="mb-3 text-center">Login MyLab</h4>
+                <h4 class="mb-1 text-center">Login MyLab</h4>
+                <p class="text-center text-muted small mb-4">Sistem Peminjaman Lab Komputer</p>
                 <form action="{{ route('login.proses') }}" method="POST">
                     @csrf
                     <div class="mb-3">

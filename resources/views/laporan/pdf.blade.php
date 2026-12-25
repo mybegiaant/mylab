@@ -34,7 +34,7 @@
     <table>
         <thead>
             <tr>
-                <th>No</th><th>Waktu</th><th>Durasi</th><th>Peminjam</th><th>Kelas</th>
+                <th>No</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Peminjam</th><th>Kelas</th>
                 <th>Lab</th><th>Keperluan</th><th>Status</th><th>Diproses oleh</th>
             </tr>
         </thead>
@@ -42,9 +42,10 @@
             @forelse ($transaksis as $t)
                 <tr>
                     <td>{{ $loop->iteration }}</td>
-                    <td>{{ $t->tanggal_pinjam->format('d/m/Y H:i') }}</td>
+                    <td>{{ $t->tanggal_pinjam->format('d/m/Y') }}</td>
+                    <td>{{ $t->jam_label }}</td>
                     <td>{{ $t->durasi_label }}</td>
-                    <td>{{ $t->user->name }}</td>
+                    <td>{{ $t->user->name ?? $t->user->email }}</td>
                     <td>{{ $t->user->kelas?->label ?? '-' }}</td>
                     <td>{{ $t->lab->nama_lab }}</td>
                     <td>{{ $t->keperluan }}</td>
@@ -52,7 +53,7 @@
                     <td>{{ $t->pemroses?->name ?? '-' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="9" style="text-align: center">Tidak ada data.</td></tr>
+                <tr><td colspan="10" style="text-align: center">Tidak ada data.</td></tr>
             @endforelse
         </tbody>
     </table>

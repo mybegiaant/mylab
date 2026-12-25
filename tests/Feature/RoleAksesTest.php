@@ -12,11 +12,12 @@ class RoleAksesTest extends TestCase
 
     public function test_peminjam_membuka_halaman_khusus_admin_ditolak(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->mahasiswa()->create();
 
         $this->actingAs($user)->get('/pengguna')->assertForbidden();
         $this->actingAs($user)->get('/lab/create')->assertForbidden();
         $this->actingAs($user)->get('/laporan')->assertForbidden();
+        $this->actingAs($user)->get('/pindah-jadwal')->assertOk();
     }
 
     public function test_tamu_diarahkan_ke_login_saat_akses_halaman_terproteksi(): void
@@ -27,16 +28,29 @@ class RoleAksesTest extends TestCase
 
     public function test_admin_bisa_mengakses_halaman_admin(): void
     {
-        $admin = User::factory()->admin()->create();
+        $kepala = User::factory()->kepalaLab()->create();
+        $asisten = User::factory()->asistenLab()->create();
 
-        $this->actingAs($admin)->get('/pengguna')->assertOk();
-        $this->actingAs($admin)->get('/laporan')->assertOk();
+        foreach ([$kepala, $asisten] as $admin) {
+            $this->actingAs($admin)->get('/pengguna')->assertOk();
+            $this->actingAs($admin)->get('/laporan')->assertOk();
+            $this->actingAs($admin)->get('/pindah-jadwal')->assertOk();
+        }
     }
 
     public function test_admin_tidak_bisa_mengajukan_peminjaman(): void
     {
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->asistenLab()->create();
 
         $this->actingAs($admin)->get('/transaksi/create')->assertForbidden();
+        $this->actingAs($admin)->get('/pindah-jadwal/create')->assertForbidden();
+    }
+
+    public function test_dosen_bisa_pinjam_tapi_tidak_bisa_pindah_jadwal(): void
+    {
+        $dosen = User::factory()->dosen()->create();
+
+        $this->actingAs($dosen)->get('/transaksi/create')->assertOk();
+        $this->actingAs($dosen)->get('/pindah-jadwal/create')->assertForbidden();
     }
 }

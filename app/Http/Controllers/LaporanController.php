@@ -54,15 +54,16 @@ class LaporanController extends Controller
         $ws->setCellValue('A1', 'Laporan Peminjaman Laboratorium');
         $ws->setCellValue('A2', 'Periode: ' . $this->periode($request));
         $ws->setCellValue('A3', 'Dibuat: ' . now()->format('d/m/Y H:i'));
-        $ws->fromArray(['No', 'Waktu', 'Durasi', 'Peminjam', 'Kelas', 'Lab', 'Keperluan', 'Status', 'Diproses oleh'], null, 'A5');
+        $ws->fromArray(['No', 'Tanggal', 'Jam', 'Durasi', 'Peminjam', 'Kelas', 'Lab', 'Keperluan', 'Status', 'Diproses oleh'], null, 'A5');
         $ws->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $ws->getStyle('A5:I5')->getFont()->setBold(true);
+        $ws->getStyle('A5:J5')->getFont()->setBold(true);
 
         $baris = $rows->map(fn ($t, $i) => [
             $i + 1,
-            $t->tanggal_pinjam->format('d/m/Y H:i'),
+            $t->tanggal_pinjam->format('d/m/Y'),
+            $t->jam_label,
             $t->durasi_label,
-            $t->user->name,
+            $t->user->name ?? $t->user->email,
             $t->user->kelas?->label ?? '-',
             $t->lab->nama_lab,
             $t->keperluan,
@@ -74,7 +75,7 @@ class LaporanController extends Controller
             $ws->fromArray($baris, null, 'A6');
         }
 
-        foreach (range('A', 'I') as $kolom) {
+        foreach (range('A', 'J') as $kolom) {
             $ws->getColumnDimension($kolom)->setAutoSize(true);
         }
 
